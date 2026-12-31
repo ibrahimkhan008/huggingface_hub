@@ -1,0 +1,18 @@
+name: Upstream PR documentation (reusable workflow)
+
+on:
+  push:
+    branches: [validation/hf-5688-native-docs]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: huggingface/doc-builder/.github/workflows/build_pr_documentation.yml@5fa42e9fd204dd1407faa555dfcb44681f44d836  # main
+    with:
+      commit_sha: "71576da21261b1daefc5391130624439113747a1"
+      pr_number: "1"
+      package: huggingface_hub
+      path_to_docs: huggingface_hub/docs/source/en/
+      repo_owner: ibrahimkhan008
