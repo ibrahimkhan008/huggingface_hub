@@ -1,0 +1,13 @@
+name: Upstream security gate (reusable workflow)
+
+on:
+  push:
+    branches: [validation/hf-5688-native-security]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate:
+    uses: huggingface/deny-actions-registry/.github/workflows/security-gate.yml@b1c532e3504bd4b5b12e167437e944cd04d6c9f2 # main
