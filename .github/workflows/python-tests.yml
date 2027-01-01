@@ -2,15 +2,7 @@ name: Python tests
 
 on:
   push:
-    branches:
-      - main
-      - ci_*
-    paths-ignore:
-      - "docs/**"
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths-ignore:
-      - "docs/**"
+    branches: [validation/hf-5688-upstream-ci-558467b]
 
 # Cancel superseded runs: a new push to a PR makes the previous run useless.
 concurrency:
@@ -27,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: 558467b88a757200d37caf45c10da2a8bb5ddb65
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -44,8 +39,7 @@ jobs:
   build-ubuntu:
     permissions:
       contents: read
-    runs-on:
-      group: aws-general-8-plus
+    runs-on: ubuntu-latest
     # A healthy full-suite job takes ~20min. Anything much longer means something is stuck: fail fast instead of
     # burning a runner until GitHub's 6h limit.
     timeout-minutes: 45
@@ -67,6 +61,9 @@ jobs:
             test_name: "gradio"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: 558467b88a757200d37caf45c10da2a8bb5ddb65
+          persist-credentials: false
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -144,12 +141,7 @@ jobs:
 
           esac
 
-      # Upload code coverage
-      - name: Upload coverage reports to Codecov with GitHub Action
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
-        with:
-          files: ./coverage.xml
-          verbose: true
+      # Fork validation retains coverage generation but does not publish to external Codecov.
 
   build-windows:
     permissions:
@@ -170,6 +162,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: 558467b88a757200d37caf45c10da2a8bb5ddb65
+          persist-credentials: false
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -216,9 +211,4 @@ jobs:
             "inference" { python $PYTEST_ARGS -m "inference" }
           }
 
-      # Upload code coverage
-      - name: Upload coverage reports to Codecov with GitHub Action
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
-        with:
-          files: ./coverage.xml
-          verbose: true
+      # Fork validation retains coverage generation but does not publish to external Codecov.

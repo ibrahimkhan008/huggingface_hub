@@ -2,16 +2,7 @@ name: Python quality
 
 on:
   push:
-    branches:
-      - main
-    paths-ignore:
-      - "js/**"
-      - "api-inference-community/**"
-  pull_request:
-    types: [assigned, opened, synchronize, reopened]
-    paths-ignore:
-      - "js/**"
-      - "api-inference-community/**"
+    branches: [validation/hf-5688-upstream-ci-558467b]
 
 permissions: {}
 
@@ -25,6 +16,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 558467b88a757200d37caf45c10da2a8bb5ddb65
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

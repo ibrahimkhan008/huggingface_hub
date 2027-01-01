@@ -1,0 +1,78 @@
+name: Original Windows inference baseline
+
+on:
+  push:
+    branches: [validation/hf-5688-upstream-ci-558467b]
+
+permissions: {}
+
+jobs:
+  build-windows:
+    permissions:
+      contents: read
+    # (almost) Duplicate config compared to `build-ubuntu` but running on Windows.
+    # Please make sure to keep it updated as well.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DISABLE_SYMLINKS_IN_WINDOWS_TESTS: 1
+      UV_HTTP_TIMEOUT: 600 # max 10min to install deps
+      GIT_CLONE_PROTECTION_ACTIVE: false # See https://github.com/git-lfs/git-lfs/issues/5754
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10"]
+        test_name: ["inference"]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: 60dd009b928459928011ad289a917440e064d1b4
+          persist-credentials: false
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # Setup venv
+      # TODO: revisit when https://github.com/astral-sh/uv/issues/1526 is addressed.
+      - name: Setup venv + uv
+        run: |
+          pip install --upgrade uv
+          uv venv
+
+      # Install dependencies
+      - name: Install dependencies
+        run: |
+          uv pip install "huggingface_hub[testing] @ ."
+
+          # hf_xet comes with `huggingface_hub[testing]`. Only the "transfer (no hf_xet)" job runs without it.
+          if ("${{ matrix.test_name }}" -eq "transfer (no hf_xet)") {
+            uv pip uninstall hf_xet
+          }
+
+      # Run tests
+      - name: Run tests
+        working-directory: ./src # For code coverage to work
+        run: |
+          ..\.venv\Scripts\activate
+          $PYTEST_ARGS = @(
+            "-m", "pytest",
+            "-n", "4",
+            "--cov=./huggingface_hub",
+            "--cov-report=xml:../coverage.xml",
+            "--vcr-record=none",
+            "--reruns", "3",
+            "--reruns-delay", "2",
+            "--only-rerun", "(OSError|FileNotFoundError|Timeout|HTTPError.*409|HTTPError.*502|HTTPError.*504)",
+            "../tests"
+          )
+
+          switch ("${{ matrix.test_name }}") {
+            "api" { python $PYTEST_ARGS -m "api" }
+            "transfer (hf_xet)" { python $PYTEST_ARGS -m "transfer" }
+            "transfer (no hf_xet)" { python $PYTEST_ARGS -m "transfer and not xet" }
+            "inference" { python $PYTEST_ARGS -m "inference" }
+          }
+
+      # Fork validation retains coverage generation but does not publish to external Codecov.
